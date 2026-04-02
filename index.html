@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>TinyMiner - Deep Core Edition</title>
+    <style>
+        :root {
+            --primary: #cbae76;
+            --bg-dark: #1a1a1a;
+            --card-bg: #2d2418;
+            --accent: #e4a22d;
+            --success: #2a6d3f;
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            background: #0e1a14;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ffefc0;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .main-wrapper {
+            width: 100%;
+            max-width: 500px;
+            transition: filter 0.4s ease;
+        }
+
+        .blur-active { filter: blur(8px); pointer-events: none; }
+
+        .game-container {
+            width: 100%;
+            background: #222;
+            border: 2px solid var(--primary);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .header-stats {
+            background: #1e1a0f;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 3px solid var(--accent);
+        }
+
+        .coin-box {
+            background: rgba(0,0,0,0.5);
+            padding: 5px 15px;
+            border-radius: 10px;
+            border: 1px solid var(--accent);
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #ffd966;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .section-card {
+            background: var(--card-bg);
+            margin: 15px;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .grosir-input-group { display: flex; gap: 10px; margin-bottom: 10px; }
+
+        select, input {
+            background: #1a120b;
+            color: white;
+            border: 1px solid var(--primary);
+            padding: 10px;
+            border-radius: 8px;
+            flex: 1;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-mine {
+            background: linear-gradient(to bottom, #8b5a2b, #4a2a10);
+            color: #fff;
+            box-shadow: 0 4px 0 #2a1808;
+        }
+
+        .btn-mine:active { transform: translateY(2px); box-shadow: 0 2px 0 #2a1808; }
+
+        /* --- POPUP SYSTEM --- */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .overlay.show { opacity: 1; display: flex; }
+
+        .mining-content {
+            text-align: center;
+            transform: scale(0.7);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .overlay.show .mining-content { transform: scale(1); }
+
+        .mining-anim {
+            font-size: 100px;
+            margin-bottom: 20px;
+            animation: shake 0.5s infinite;
+            filter: drop-shadow(0 0 10px var(--accent));
+        }
+
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(-15deg) translate(-5px, -5px); }
+            75% { transform: rotate(10deg) translate(5px, 5px); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .progress-container {
+            width: 250px;
+            height: 12px;
+            background: #111;
+            border-radius: 10px;
+            border: 1px solid var(--primary);
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        #progressBar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #2a6d3f, #00ff88);
+            transition: width 0.1s linear;
+        }
+
+        .result-box {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid var(--accent);
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9);
+        }
+
+        /* --- SEPARATED INVENTORY --- */
+        .inv-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            max-height: 120px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            padding-right: 5px;
+        }
+
+        .inv-item {
+            background: #1e170e;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            border: 1px solid #4a3a2a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .active-tool { border-color: #00ff88; background: #1a2d1f; box-shadow: inset 0 0 5px #00ff88; }
+
+        .notif {
+            position: fixed; top: 20px;
+            background: #000; padding: 10px 20px;
+            border-radius: 20px; border: 1px solid var(--accent);
+            z-index: 2000; display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="toast" class="notif"></div>
+
+<div id="mineOverlay" class="overlay">
+    <div class="mining-content">
+        <div class="mining-anim">⛏️</div>
+        <h2 style="color: var(--accent); margin: 0;">MENAMBANG...</h2>
+        <p id="timerText" style="font-weight: bold; margin: 5px 0;">10s</p>
+        <div class="progress-container">
+            <div id="progressBar"></div>
+        </div>
+    </div>
+</div>
+
+<div id="resultOverlay" class="overlay">
+    <div class="mining-content">
+        <div class="result-box">
+            <h3 style="margin:0; color: #ffd966;">HASIL TAMBANG</h3>
+            <hr style="border: 0; border-top: 1px solid #4a3a2a; margin: 15px 0;">
+            <div id="resDetail" style="font-size: 1.2rem; line-height: 1.6;"></div>
+        </div>
+    </div>
+</div>
+
+<div class="main-wrapper" id="mainWrapper">
+    <div class="game-container">
+        <div class="header-stats">
+            <div style="font-size: 0.8rem; letter-spacing: 1px;">⚒️ TINYMINER</div>
+            <div class="coin-box">💰 $<span id="coinDisplay">500</span></div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">🗻 LOKASI TAMBANG</div>
+            <select id="materialSelect" onchange="updateMiningInfo()"></select>
+            <div id="miningInfo" style="background: rgba(0,0,0,0.3); padding:10px; border-radius:8px; margin-top:10px; font-size:0.85rem;"></div>
+            <button id="mineBtn" class="btn-action btn-mine" onclick="startMiningProcess()" style="margin-top:15px;">⛏️ MULAI MENAMBANG</button>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">🏪 GROSIR ALAT</div>
+            <div class="grosir-input-group">
+                <select id="shopSelect" onchange="updateShopInfo()"></select>
+                <input type="number" id="buyQty" value="1" min="1" style="max-width: 60px; text-align: center;">
+            </div>
+            <div id="shopInfo" style="font-size: 0.8rem; color: #ffd966;">Harga: -</div>
+            <button class="btn-action" style="background: var(--success); color: white; margin-top:10px;" onclick="buyProcess()">BELI ALAT</button>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">🛡️ EQUIPMENT (TOOLS)</div>
+            <div class="inv-grid" id="toolInv"></div>
+
+            <div class="section-title">📦 GUDANG (MATERIALS)</div>
+            <div class="inv-grid" id="matInv"></div>
+            
+            <p style="font-size: 10px; opacity: 0.5; margin-top: 5px; text-align: center;">*Tap item untuk Interaksi*</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const PICKAXES = [
+        "WOODEN PICKAXE", "COBBLESTONE PICKAXE", "STEEL PICKAXE", "GOLDEN PICKAXE",
+        "DIAMOND PICKAXE", "NETHERITE PICKAXE", "VARAXIUM PICKAXE", "TUNGSTEN PICKAXE",
+        "AMETHYST PICKAXE", "DEVIANT PICKAXE", "SUPER ALLOY PICKAXE", "OBSIDIAN PICKAXE",
+        "EMERALD PICKAXE", "SUPRIME PICKAXE", "RAINBOW PICKAXE"
+    ];
+
+    const MATERIALS = [
+        { name: "Batu", price: 5, req: 0 },
+        { name: "Batu bara", price: 15, req: 1 },
+        { name: "Copper", price: 40, req: 2 },
+        { name: "Steel", price: 100, req: 3 },
+        { name: "Gold", price: 250, req: 4 },
+        { name: "Diamond", price: 600, req: 5 },
+        { name: "Ruby", price: 1500, req: 6 },
+        { name: "Emerald", price: 4000, req: 7 },
+        { name: "Sapphire", price: 12000, req: 8 },
+        { name: "Amber", price: 35000, req: 9 },
+        { name: "Amethyst", price: 100000, req: 10 },
+        { name: "Netherite", price: 300000, req: 11 },
+        { name: "Super Alloy", price: 1000000, req: 12 },
+        { name: "Tungsten", price: 5000000, req: 13 },
+        { name: "Uranium", price: 25000000, req: 14 },
+        { name: "Astatine", price: 150000000, req: 14 },
+        { name: "Membral", price: 800000000, req: 14 },
+        { name: "Painite", price: 5000000000, req: 14 },
+        { name: "Grandidierite", price: 40000000000, req: 14 },
+        { name: "Rhodium", price: 250000000000, req: 14 }
+    ];
+
+    // --- LOCALSTORAGE LOGIC ---
+    let player = {
+        coins: 500,
+        inventory: {},
+        tools: { "WOODEN PICKAXE": 1 },
+        equipped: "WOODEN PICKAXE"
+    };
+
+    function saveGame() {
+        localStorage.setItem('tinyMinerSave', JSON.stringify(player));
+    }
+
+    function loadGame() {
+        const saved = localStorage.getItem('tinyMinerSave');
+        if (saved) {
+            player = JSON.parse(saved);
+        }
+    }
+
+    function formatMoney(num) {
+        if (num >= 1e15) num = 999.9e12;
+        if (num >= 1e12) return (num / 1e12).toFixed(1) + 'T';
+        if (num >= 1e9) return (num / 1e9).toFixed(1) + 'B';
+        if (num >= 1e6) return (num / 1e6).toFixed(1) + 'M';
+        if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+        return num.toString();
+    }
+
+    function init() {
+        loadGame(); // Muat data di awal
+        const matSel = document.getElementById('materialSelect');
+        MATERIALS.forEach(m => matSel.innerHTML += `<option value="${m.name}">${m.name}</option>`);
+        const shopSel = document.getElementById('shopSelect');
+        PICKAXES.forEach((p, i) => { if(i > 0) shopSel.innerHTML += `<option value="${p}">${p}</option>`; });
+        updateUI();
+        updateMiningInfo();
+        updateShopInfo();
+    }
+
+    function startMiningProcess() {
+        const name = document.getElementById('materialSelect').value;
+        const mat = MATERIALS.find(m => m.name === name);
+        if (PICKAXES.indexOf(player.equipped) < mat.req) { showToast("Alat tidak kuat!"); return; }
+
+        const overlay = document.getElementById('mineOverlay');
+        const wrapper = document.getElementById('mainWrapper');
+        const prog = document.getElementById('progressBar');
+        const timerTxt = document.getElementById('timerText');
+
+        overlay.style.display = 'flex';
+        setTimeout(() => overlay.classList.add('show'), 10);
+        wrapper.classList.add('blur-active');
+
+        let timeLeft = 10;
+        prog.style.width = '0%';
+        
+        const miningInterval = setInterval(() => {
+            timeLeft -= 0.1;
+            prog.style.width = ((10 - timeLeft) / 10 * 100) + '%';
+            timerTxt.innerText = Math.ceil(timeLeft) + "s";
+
+            if(timeLeft <= 0) {
+                clearInterval(miningInterval);
+                overlay.classList.remove('show');
+                setTimeout(() => { 
+                    overlay.style.display = 'none';
+                    finishMining(mat);
+                }, 400);
+            }
+        }, 100);
+    }
+
+    function finishMining(mat) {
+        const amount = Math.floor(Math.random() * 20) + 1;
+        player.inventory[mat.name] = (player.inventory[mat.name] || 0) + amount;
+        
+        const resOverlay = document.getElementById('resultOverlay');
+        document.getElementById('resDetail').innerHTML = `
+            Dapatkan: <b>${amount}x ${mat.name}</b><br>
+            Total Nilai: <span style="color:#ffd966">$${formatMoney(amount * mat.price)}</span>
+        `;
+        
+        resOverlay.style.display = 'flex';
+        setTimeout(() => resOverlay.classList.add('show'), 10);
+
+        setTimeout(() => {
+            resOverlay.classList.remove('show');
+            document.getElementById('mainWrapper').classList.remove('blur-active');
+            setTimeout(() => resOverlay.style.display = 'none', 400);
+        }, 3500);
+
+        saveGame(); // Save setelah nambang
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('coinDisplay').innerText = formatMoney(player.coins);
+        
+        // Update Equipment List
+        const tInv = document.getElementById('toolInv');
+        tInv.innerHTML = "";
+        Object.keys(player.tools).forEach(t => {
+            const isActive = player.equipped === t;
+            tInv.innerHTML += `<div class="inv-item ${isActive ? 'active-tool' : ''}" onclick="equip('${t}')">
+                <span>${t}</span><small style="color:#00ff88">${isActive ? 'USED' : 'READY'}</small></div>`;
+        });
+
+        // Update Warehouse List
+        const mInv = document.getElementById('matInv');
+        mInv.innerHTML = "";
+        let hasItem = false;
+        Object.keys(player.inventory).forEach(m => {
+            if(player.inventory[m] > 0) {
+                hasItem = true;
+                mInv.innerHTML += `<div class="inv-item" onclick="sellItem('${m}')" style="border-color:orange">
+                    <span>${m}</span><b>${player.inventory[m]}</b></div>`;
+            }
+        });
+        if(!hasItem) mInv.innerHTML = `<p style="font-size:10px; opacity:0.3; grid-column: span 2;">Gudang Kosong...</p>`;
+    }
+
+    function buyProcess() {
+        const name = document.getElementById('shopSelect').value;
+        const qty = parseInt(document.getElementById('buyQty').value) || 1;
+        const total = Math.floor(500 * Math.pow(3.5, PICKAXES.indexOf(name))) * qty;
+        if (player.coins < total) { showToast("Koin kurang!"); return; }
+        player.coins -= total;
+        player.tools[name] = (player.tools[name] || 0) + qty;
+        showToast("Sukses Beli!");
+        saveGame();
+        updateUI();
+    }
+
+    function sellItem(name) {
+        const mat = MATERIALS.find(m => m.name === name);
+        const val = player.inventory[name] * mat.price;
+        player.coins += val;
+        delete player.inventory[name];
+        showToast(`Terjual +$${formatMoney(val)}`);
+        saveGame();
+        updateUI();
+    }
+
+    function equip(name) {
+        player.equipped = name;
+        saveGame();
+        updateUI(); 
+        updateMiningInfo();
+        showToast(name + " Dipasang");
+    }
+
+    function updateMiningInfo() {
+        const name = document.getElementById('materialSelect').value;
+        const mat = MATERIALS.find(m => m.name === name);
+        const can = PICKAXES.indexOf(player.equipped) >= mat.req;
+        document.getElementById('miningInfo').innerHTML = `Butuh: <b>${PICKAXES[mat.req]}</b> | Status: ${can ? '<span style="color:lime">OK</span>' : '<span style="color:red">UPGRADE</span>'}`;
+    }
+
+    function updateShopInfo() {
+        const name = document.getElementById('shopSelect').value;
+        const price = Math.floor(500 * Math.pow(3.5, PICKAXES.indexOf(name)));
+        document.getElementById('shopInfo').innerText = `Harga: $${formatMoney(price)}`;
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.innerText = msg; t.style.display = 'block';
+        setTimeout(() => t.style.display = 'none', 2000);
+    }
+
+    init();
+</script>
+</body>
+</html>
